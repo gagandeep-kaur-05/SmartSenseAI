@@ -1,90 +1,56 @@
 import pandas as pd
-import pickle
-
-from preprocess import preprocess
+import joblib
+import os
 
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score
-from sklearn.metrics import classification_report
-
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.svm import SVC
-from xgboost import XGBClassifier
-
+from sklearn.metrics import accuracy_score
 
 # Load dataset
-df = pd.read_csv(r"D:\TEKWORKS\student stress detection system\data\StressLevelDataset.csv")
+df = pd.read_csv("data/StressLevelDataset.csv")
 
-# Preprocessing
-X, y = preprocess(df)
+# ONLY THESE FEATURES
+features = [
+    "anxiety_level",
+    "self_esteem",
+    "mental_health_history",
+    "depression",
+    "sleep_quality",
+    "study_load",
+    "future_career_concerns",
+    "social_support",
+    "peer_pressure",
+    "bullying"
+]
 
-import json
-
-#selected features list
-feature_list = X.columns.tolist()
-
-with open("../models/features.json", "w") as f:
-    json.dump(feature_list, f)
+X = df[features]
+y = df["stress_level"]
 
 # Split data
 X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
+    X, y,
     test_size=0.2,
     random_state=42
 )
 
-# Models
-models = {
-    "Random Forest": RandomForestClassifier(
-        n_estimators=200,
-        random_state=42
-    ),
-
-    "SVM": SVC(),
-
-    "XGBoost": XGBClassifier(
-        random_state=42
-    )
-}
-
-
-best_accuracy = 0
-best_model = None
-best_model_name = ""
-
-
-for name, model in models.items():
-
-    print("\n", "="*40)
-    print(name)
-
-    model.fit(X_train, y_train)
-
-    y_pred = model.predict(X_test)
-
-    acc = accuracy_score(y_test, y_pred)
-
-    print("Accuracy:", acc)
-
-    print(classification_report(
-        y_test,
-        y_pred
-    ))
-
-    if acc > best_accuracy:
-        best_accuracy = acc
-        best_model = model
-        best_model_name = name
-
-
-print("\nBest Model:", best_model_name)
-print("Best Accuracy:", best_accuracy)
-
-
-pickle.dump(
-    best_model,
-    open("../models/stress_model.pkl","wb")
+# Train model
+model = RandomForestClassifier(
+    n_estimators=200,
+    random_state=42
 )
 
-print("Best model saved")
+model.fit(X_train, y_train)
+
+# Accuracy
+predictions = model.predict(X_test)
+
+accuracy = accuracy_score(y_test, predictions)
+
+print(f"Accuracy: {accuracy * 100:.2f}%")
+
+# Save model
+os.makedirs("ml/models", exist_ok=True)
+
+joblib.dump(model, "ml/models/stress_model.pkl")
+
+print("Model saved successfully!")
